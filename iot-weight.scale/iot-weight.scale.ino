@@ -14,13 +14,34 @@
 // =====================
 // WIFI / FIREBASE
 // =====================
-#define WIFI_SSID "KRHAN"
-#define WIFI_PASSWORD "carskivinogradi"
+// Copy secrets.example.h to secrets.h and fill in your local settings.
+#ifdef __has_include
+#  if __has_include("secrets.h")
+#    include "secrets.h"
+#  endif
+#endif
 
-#define API_KEY "AIzaSyDsa0IStDgJpw4c8AZo88f5SqbsaELBFPQ"
-#define DATABASE_URL "https://iot-bee-weight-scale-default-rtdb.europe-west1.firebasedatabase.app"
-#define USER_EMAIL "esp@beehive.local"
-#define USER_PASSWORD "vaga123"
+#ifndef WIFI_SSID
+#define WIFI_SSID ""
+#endif
+#ifndef WIFI_PASSWORD
+#define WIFI_PASSWORD ""
+#endif
+#ifndef API_KEY
+#define API_KEY ""
+#endif
+#ifndef DATABASE_URL
+#define DATABASE_URL ""
+#endif
+#ifndef USER_EMAIL
+#define USER_EMAIL ""
+#endif
+#ifndef USER_PASSWORD
+#define USER_PASSWORD ""
+#endif
+
+const bool cloudConfigured = WIFI_SSID[0] && API_KEY[0] && DATABASE_URL[0]
+                             && USER_EMAIL[0] && USER_PASSWORD[0];
 
 const char deviceId[] = "beehive1";
 
@@ -160,9 +181,13 @@ void setup() {
 
   dht.begin();
 
-  connectWiFi();
+  if (cloudConfigured) connectWiFi();
   setRtcOnBoot();
-  initFirebase();
+  if (cloudConfigured) {
+    initFirebase();
+  } else {
+    Serial.println("Cloud disabled: copy secrets.example.h to secrets.h and fill in local settings.");
+  }
 
   Serial.println("\nKomande:");
   Serial.println("  r  -> sljedeca DEMO tezina");
@@ -258,7 +283,7 @@ void loop() {
   lcd.print("     ");
 
   // ===== firebase =====
-  sendReading(weight, temperature, humidity, light, timestamp, modeStr);
+  if (cloudConfigured) sendReading(weight, temperature, humidity, light, timestamp, modeStr);
 
   delay(10000);
 #if defined(ESP8266)
